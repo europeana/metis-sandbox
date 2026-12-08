@@ -4,14 +4,6 @@ import static java.lang.String.format;
 import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.joining;
 
-import com.amazonaws.SdkClientException;
-import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.model.DeleteObjectsRequest;
-import com.amazonaws.services.s3.model.DeleteObjectsRequest.KeyVersion;
-import com.amazonaws.services.s3.model.MultiObjectDeleteException;
-import com.amazonaws.services.s3.model.MultiObjectDeleteException.DeleteError;
-import com.amazonaws.services.s3.model.ObjectMetadata;
-import com.amazonaws.services.s3.model.PutObjectRequest;
 import com.google.common.collect.Lists;
 import eu.europeana.metis.mediaprocessing.model.Thumbnail;
 import eu.europeana.metis.sandbox.common.exception.ServiceException;
@@ -25,6 +17,14 @@ import java.util.List;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
+import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse;
+import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Error;
 
 /**
  * Service for handling the storage and removal of thumbnail images in an Amazon S3 bucket and maintaining corresponding metadata
@@ -35,7 +35,7 @@ public class ThumbnailStoreService {
 
   private static final int BATCH_SIZE = 1000;
 
-  private final AmazonS3 s3client;
+  private final S3Client s3Client;
 
   private final String thumbnailsS3BucketName;
 
@@ -44,12 +44,12 @@ public class ThumbnailStoreService {
   /**
    * Constructor.
    *
-   * @param s3client the Amazon S3 client used for interacting with the S3 service
+   * @param s3Client the Amazon S3 client used for interacting with the S3 service
    * @param thumbnailsS3Bucket the S3 bucket where thumbnails are stored
    * @param thumbnailIdRepository the repository for storing and retrieving thumbnail metadata
    */
-  public ThumbnailStoreService(AmazonS3 s3client, S3Bucket thumbnailsS3Bucket, ThumbnailIdRepository thumbnailIdRepository) {
-    this.s3client = s3client;
+  public ThumbnailStoreService(S3Client s3Client, S3Bucket thumbnailsS3Bucket, ThumbnailIdRepository thumbnailIdRepository) {
+    this.s3Client = s3Client;
     this.thumbnailsS3BucketName = requireNonNull(thumbnailsS3Bucket.name(), "Thumbnails bucket name must not be null");
     this.thumbnailIdRepository = thumbnailIdRepository;
   }
@@ -78,7 +78,7 @@ public class ThumbnailStoreService {
     for (Thumbnail thumbnail : notNullThumbnails) {
       try (thumbnail) {
         store(thumbnail);
-      } catch (IOException | SdkClientException e) {
+      } catch (IOException | SdkException e) {
         throw new ThumbnailStoringException(format("Issue processing thumbnail: [%s] ", thumbnail.getTargetName()), e);
       }
     }
@@ -111,10 +111,10 @@ public class ThumbnailStoreService {
     List<ThumbnailIdEntity> thumbnailEntities = getThumbnailEntities(datasetId);
 
     // create objects for s3 batch deletes
-    List<KeyVersion> thumbnailKeys = thumbnailEntities.stream()
-                                                      .map(ThumbnailIdEntity::getThumbnailId)
-                                                      .map(KeyVersion::new)
-                                                      .toList();
+    List<ObjectIdentifier> thumbnailKeys = thumbnailEntities.stream()
+        .map(ThumbnailIdEntity::getThumbnailId)
+        .map(thumbnailId -> ObjectIdentifier.builder().key(thumbnailId).build())
+        .toList();
 
     // split deletes in batches (s3 supports a max of 1000 per batch) and delete in batches
     Lists.partition(thumbnailKeys, BATCH_SIZE).forEach(this::deleteBatch);
@@ -129,14 +129,13 @@ public class ThumbnailStoreService {
   }
 
   private void store(Thumbnail thumbnail) throws IOException {
-    ObjectMetadata objectMetadata = new ObjectMetadata();
-    objectMetadata.setContentLength(thumbnail.getContentSize());
-    objectMetadata.setContentType(thumbnail.getMimeType());
-
-    PutObjectRequest putObjectRequest = new PutObjectRequest(thumbnailsS3BucketName, thumbnail.getTargetName(),
-        thumbnail.getContentStream(), objectMetadata);
-
-    s3client.putObject(putObjectRequest);
+    PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+        .bucket(thumbnailsS3BucketName)
+        .key(thumbnail.getTargetName())
+        .contentType(thumbnail.getMimeType())
+        .build();
+    RequestBody requestBody = RequestBody.fromInputStream(thumbnail.getContentStream(), thumbnail.getContentSize());
+    s3Client.putObject(putObjectRequest, requestBody);
   }
 
   private List<ThumbnailIdEntity> getThumbnailEntities(String datasetId) {
@@ -148,17 +147,22 @@ public class ThumbnailStoreService {
     }
   }
 
-  private void deleteBatch(List<KeyVersion> keyVersions) {
-    DeleteObjectsRequest deleteObjectsRequest =
-        new DeleteObjectsRequest(thumbnailsS3BucketName).withKeys(keyVersions).withQuiet(true);
+  private void deleteBatch(List<ObjectIdentifier> thumbnailKeys) {
+    DeleteObjectsRequest deleteObjectsRequest = DeleteObjectsRequest.builder()
+        .bucket(thumbnailsS3BucketName)
+        .delete(delete -> delete.objects(thumbnailKeys).quiet(true))
+        .build();
 
+    DeleteObjectsResponse deleteObjectsResponse;
     try {
-      s3client.deleteObjects(deleteObjectsRequest);
-    } catch (MultiObjectDeleteException e) {
-      List<String> errors = e.getErrors().stream().map(DeleteError::getKey).toList();
-      throw new ThumbnailRemoveException(errors, e);
-    } catch (SdkClientException e) {
+      deleteObjectsResponse = s3Client.deleteObjects(deleteObjectsRequest);
+    } catch (SdkException e) {
       throw new ThumbnailRemoveException(e);
+    }
+
+    if (!deleteObjectsResponse.errors().isEmpty()) {
+      List<String> failedThumbnailIds = deleteObjectsResponse.errors().stream().map(S3Error::key).toList();
+      throw new ThumbnailRemoveException(failedThumbnailIds, null);
     }
   }
 }

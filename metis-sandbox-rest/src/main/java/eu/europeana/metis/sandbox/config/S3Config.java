@@ -1,15 +1,14 @@
 package eu.europeana.metis.sandbox.config;
 
-import com.amazonaws.auth.AWSCredentials;
-import com.amazonaws.auth.AWSStaticCredentialsProvider;
-import com.amazonaws.auth.BasicAWSCredentials;
-import com.amazonaws.client.builder.AwsClientBuilder.EndpointConfiguration;
-import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.AmazonS3ClientBuilder;
 import eu.europeana.metis.sandbox.common.S3Bucket;
+import java.net.URI;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
 
 @Configuration
 class S3Config {
@@ -30,15 +29,15 @@ class S3Config {
   private String thumbnailsBucket;
 
   @Bean
-  AmazonS3 s3Client() {
-    AWSCredentials credentials = new BasicAWSCredentials(accessKey, secretKey);
-    return AmazonS3ClientBuilder
-        .standard()
-        .withCredentials(new AWSStaticCredentialsProvider(credentials))
-        .withPathStyleAccessEnabled(true)
-        .withEndpointConfiguration(
-            new EndpointConfiguration(endpoint, signingRegion))
-        .build();
+  S3Client s3Client() {
+    AwsBasicCredentials awsBasicCredentials = AwsBasicCredentials.create(accessKey, secretKey);
+    URI endpointUri = URI.create(endpoint.contains("://") ? endpoint : "https://" + endpoint);
+    return S3Client.builder()
+                   .credentialsProvider(StaticCredentialsProvider.create(awsBasicCredentials))
+                   .endpointOverride(endpointUri)
+                   .region(Region.of(signingRegion))
+                   .forcePathStyle(true)
+                   .build();
   }
 
   @Bean
