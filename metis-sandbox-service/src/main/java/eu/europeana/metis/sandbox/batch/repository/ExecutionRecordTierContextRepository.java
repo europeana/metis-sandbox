@@ -3,6 +3,9 @@ package eu.europeana.metis.sandbox.batch.repository;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordTierContext;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -61,6 +64,11 @@ public interface ExecutionRecordTierContextRepository extends
    *
    * @param datasetId The ID of the dataset.
    */
-  void removeByExecutionRun_DatasetId(String datasetId);
+  @Modifying
+  @Query("""
+      DELETE FROM ExecutionRecordTierContext tier
+      WHERE tier.executionRun IN (SELECT run FROM ExecutionRun run WHERE run.datasetId = :datasetId)
+      """)
+  void removeByDatasetId(@Param("datasetId") String datasetId);
 }
 

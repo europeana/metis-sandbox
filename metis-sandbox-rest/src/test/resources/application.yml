@@ -101,6 +101,9 @@ sandbox:
     HARVEST_FILE:
       chunkSize: 5
       parallelizeSize: 1
+    DATASET_ADMINISTRATION:
+      chunkSize: 5
+      parallelizeSize: 1
     VALIDATE:
       chunkSize: 5
       parallelizeSize: 1

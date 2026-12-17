@@ -3,6 +3,7 @@ package eu.europeana.metis.sandbox.batch.common;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -15,19 +16,83 @@ import eu.europeana.metis.sandbox.batch.dto.ExceptionInfoDTO;
 import eu.europeana.metis.sandbox.batch.dto.ExecutionRecordConverter;
 import eu.europeana.metis.sandbox.batch.dto.FailExecutionRecordDTO;
 import eu.europeana.metis.sandbox.batch.dto.SuccessExecutionRecordDTO;
-import eu.europeana.metis.sandbox.batch.entity.ExecutionRun;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecord;
+import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordContent;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordError;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordIdentifier;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordTierContext;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordWarning;
+import eu.europeana.metis.sandbox.batch.entity.ExecutionRun;
+import eu.europeana.metis.sandbox.common.batch.FullBatchJobType;
+import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ExecutionRecordConverterTest {
+
+  @ParameterizedTest
+  @EnumSource(value = FullBatchJobType.class,
+      names = {"DATASET_ADMINISTRATION", "VALIDATE_EXTERNAL", "VALIDATE_INTERNAL", "DEBIAS"})
+  void unchangedXmlKeepsContentReferenceAcrossExecutions(FullBatchJobType jobType) {
+    SuccessExecutionRecordDTO sourceRecord = sourceRecordWithContent(7L);
+    SuccessExecutionRecordDTO targetRecord = SuccessExecutionRecordDTO.createCopyIdentifiersValidated(
+        sourceRecord, "targetExecutionId", jobType.name(), builder -> builder.recordData(sourceRecord.getRecordData()));
+
+    assertEquals(7L, targetRecord.getExecutionRecordContentId());
+    assertEquals(sourceRecord.getRecordData(), targetRecord.getRecordData());
+    assertEquals("targetExecutionId", targetRecord.getExecutionId());
+  }
+
+  @ParameterizedTest
+  @ValueSource(longs = {0L, -1L})
+  void rejectsNonPositiveContentId(long executionRecordContentId) {
+    assertThrows(ConstraintViolationException.class, () -> sourceRecordWithContent(executionRecordContentId));
+  }
+
+  @Test
+  void validationRequiresPersistedContent() {
+    SuccessExecutionRecordDTO sourceRecord = sourceRecordWithContent(null);
+    assertThrows(IllegalArgumentException.class, () -> SuccessExecutionRecordDTO.createCopyIdentifiersValidated(
+        sourceRecord, "targetExecutionId", FullBatchJobType.VALIDATE_EXTERNAL.name(),
+        builder -> builder.recordData(sourceRecord.getRecordData())));
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = FullBatchJobType.class, names = {"VALIDATE_EXTERNAL", "VALIDATE_INTERNAL"})
+  void validationCannotReuseContentWithDifferentXml(FullBatchJobType validationJobType) {
+    SuccessExecutionRecordDTO sourceRecord = sourceRecordWithContent(7L);
+    assertThrows(IllegalArgumentException.class, () -> SuccessExecutionRecordDTO.createCopyIdentifiersValidated(
+        sourceRecord, "targetExecutionId", validationJobType.name(),
+        builder -> builder.recordData("changedRecordData")));
+  }
+
+  @Test
+  void transformationCreatesNewContentEvenWhenXmlIsUnchanged() {
+    SuccessExecutionRecordDTO sourceRecord = sourceRecordWithContent(7L);
+    SuccessExecutionRecordDTO transformedRecord = SuccessExecutionRecordDTO.createCopyIdentifiersValidated(
+        sourceRecord, "targetExecutionId", FullBatchJobType.TRANSFORM_INTERNAL.name(),
+        builder -> builder.recordData(sourceRecord.getRecordData()));
+
+    assertNull(transformedRecord.getExecutionRecordContentId());
+  }
+
+  private SuccessExecutionRecordDTO sourceRecordWithContent(Long executionRecordContentId) {
+    return SuccessExecutionRecordDTO.createValidated(builder -> builder
+        .datasetId("datasetId")
+        .executionId("sourceExecutionId")
+        .executionName("sourceExecutionName")
+        .externalRecordId("externalRecordId")
+        .sourceRecordId("sourceRecordId")
+        .recordId("recordId")
+        .recordData("recordData")
+        .executionRecordContentId(executionRecordContentId));
+  }
 
   @Test
   void convertToExecutionRecordDTO() {
@@ -45,7 +110,10 @@ class ExecutionRecordConverterTest {
     executionRecordIdentifier.setRecordId("recordId");
     executionRecord.setIdentifier(executionRecordIdentifier);
 
-    executionRecord.setRecordData("recordData");
+    ExecutionRecordContent executionRecordContent = mock(ExecutionRecordContent.class);
+    when(executionRecordContent.getId()).thenReturn(7L);
+    when(executionRecordContent.getRecordData()).thenReturn("recordData");
+    executionRecord.setExecutionRecordContent(executionRecordContent);
     ExecutionRecordWarning executionRecordWarning = new ExecutionRecordWarning();
     executionRecordWarning.setMessage("message");
     executionRecordWarning.setException("exception");
@@ -60,6 +128,7 @@ class ExecutionRecordConverterTest {
     assertEquals(executionRecord.getIdentifier().getExternalRecordId(), successExecutionRecordDTO.getExternalRecordId());
     assertEquals(executionRecord.getIdentifier().getSourceRecordId(), successExecutionRecordDTO.getSourceRecordId());
     assertEquals(executionRecord.getIdentifier().getRecordId(), successExecutionRecordDTO.getRecordId());
+    assertEquals(7L, successExecutionRecordDTO.getExecutionRecordContentId());
     assertEquals(executionRecord.getRecordData(), successExecutionRecordDTO.getRecordData());
     Set<String> entityWarningSet = executionRecord.getExecutionRecordWarning().stream()
                                                   .map(w -> w.getMessage() + "-" + w.getException())
@@ -90,7 +159,9 @@ class ExecutionRecordConverterTest {
     executionRun.setExecutionId("executionId");
     executionRun.setExecutionName("executionName");
 
-    ExecutionRecord executionRecord = ExecutionRecordConverter.convertToExecutionRecord(successExecutionRecordDTO, executionRun);
+    ExecutionRecordContent executionRecordContent = new ExecutionRecordContent(executionRun.getDatasetId(), successExecutionRecordDTO.getRecordData());
+    ExecutionRecord executionRecord = ExecutionRecordConverter.convertToExecutionRecord(successExecutionRecordDTO, executionRun,
+        executionRecordContent);
 
     assertNotNull(executionRecord);
     assertEquals(successExecutionRecordDTO.getDatasetId(), executionRecord.getExecutionRun().getDatasetId());

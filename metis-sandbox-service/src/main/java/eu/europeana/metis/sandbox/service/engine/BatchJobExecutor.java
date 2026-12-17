@@ -10,6 +10,7 @@ import static eu.europeana.metis.sandbox.common.batch.ArgumentString.ARGUMENT_SO
 import static eu.europeana.metis.sandbox.common.batch.ArgumentString.ARGUMENT_STEP_SIZE;
 import static eu.europeana.metis.sandbox.common.batch.ArgumentString.ARGUMENT_TARGET_EXECUTION_ID;
 import static eu.europeana.metis.sandbox.common.batch.ArgumentString.ARGUMENT_XSLT_ID;
+import static eu.europeana.metis.sandbox.common.batch.FullBatchJobType.DATASET_ADMINISTRATION;
 import static eu.europeana.metis.sandbox.common.batch.FullBatchJobType.DEBIAS;
 import static eu.europeana.metis.sandbox.common.batch.FullBatchJobType.ENRICH;
 import static eu.europeana.metis.sandbox.common.batch.FullBatchJobType.HARVEST_FILE;
@@ -135,6 +136,7 @@ public class BatchJobExecutor {
     this.jobExecutorsByType.put(HARVEST_OAI, this::executeOaiHarvest);
     this.jobExecutorsByType.put(HARVEST_FILE, this::executeFileHarvest);
     this.jobExecutorsByType.put(TRANSFORM_EXTERNAL, this::executeTransformToEdmExternal);
+    this.jobExecutorsByType.put(DATASET_ADMINISTRATION, this::executeDatasetAdministration);
     this.jobExecutorsByType.put(VALIDATE_EXTERNAL, this::executeValidateExternal);
     this.jobExecutorsByType.put(TRANSFORM_INTERNAL, this::executeTransformInternal);
     this.jobExecutorsByType.put(VALIDATE_INTERNAL, this::executeValidateInternal);
@@ -449,6 +451,10 @@ public class BatchJobExecutor {
         .toJobParameters();
 
     return prepareAndRunJob(BatchJobType.VALIDATE, executionMetadataWithTargetId, stepParameters);
+  }
+
+  private @NotNull JobExecution executeDatasetAdministration(ExecutionMetadataWithTargetId executionMetadataWithTargetId) {
+    return prepareAndRunJob(BatchJobType.DATASET_ADMINISTRATION, executionMetadataWithTargetId);
   }
 
   private @NotNull JobExecution executeNormalize(ExecutionMetadataWithTargetId executionMetadataWithTargetId) {

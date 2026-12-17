@@ -21,6 +21,7 @@ import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordRepository;
 import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordTierContextRepository;
 import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordWarningRepository;
 import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordWarningRepository.ExecutionRecordWarningProjection;
+import eu.europeana.metis.sandbox.batch.repository.ExecutionRunRepository;
 import eu.europeana.metis.sandbox.common.Status;
 import eu.europeana.metis.sandbox.common.WorkflowType;
 import eu.europeana.metis.sandbox.common.batch.FullBatchJobType;
@@ -52,6 +53,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -69,6 +72,8 @@ class DatasetReportServiceTest {
   private ExecutionRecordWarningRepository executionRecordWarningRepository;
   @Mock
   private ExecutionRecordTierContextRepository executionRecordTierContextRepository;
+  @Mock
+  private ExecutionRunRepository executionRunRepository;
   @Mock
   private DatasetRepository datasetRepository;
   @Mock
@@ -166,8 +171,9 @@ class DatasetReportServiceTest {
     assertThrows(InvalidDatasetException.class, () -> datasetReportService.getDatasetInfo(datasetId));
   }
 
-  @Test
-  void getProgress() {
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void getProgress(boolean hasDatasetAdministrationRun) {
     String datasetId = "1";
     Instant dateNow = Instant.now();
     DatasetEntity datasetEntity = new DatasetEntity();
@@ -190,7 +196,11 @@ class DatasetReportServiceTest {
     long totalSuccessInStep = 10L;
     long totalFailInStep = 0L;
     long totalWarningInStep = 1L;
-    List<FullBatchJobType> workflowSteps = WorkflowHelper.getWorkflow(datasetEntity, transformXsltEntity);
+    when(executionRunRepository.existsByDatasetIdAndExecutionName(datasetId, FullBatchJobType.DATASET_ADMINISTRATION.name()))
+        .thenReturn(hasDatasetAdministrationRun);
+    List<FullBatchJobType> workflowSteps = WorkflowHelper.getWorkflow(datasetEntity, transformXsltEntity).stream()
+        .filter(step -> hasDatasetAdministrationRun || step != FullBatchJobType.DATASET_ADMINISTRATION)
+        .toList();
     for (FullBatchJobType step : workflowSteps) {
       String stepName = step.name();
 
