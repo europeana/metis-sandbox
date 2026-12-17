@@ -29,5 +29,19 @@ public interface ExecutionRunRepository extends JpaRepository<ExecutionRun, Long
    */
   ExecutionRun findByExecutionId(String executionId);
 
+  /**
+   * Checks whether a dataset has a run for the specified workflow step.
+   *
+   * @param datasetId the dataset identifier
+   * @param executionName the name of the workflow step
+   * @return true if at least one matching execution run exists
+   */
   boolean existsByDatasetIdAndExecutionName(String datasetId, String executionName);
+
+  /**
+   * Removes all runs for a dataset after their dependent execution records have been removed.
+   *
+   * @param datasetId the dataset whose runs should be removed
+   */
+  void removeByDatasetId(String datasetId);
 }

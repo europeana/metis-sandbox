@@ -1,12 +1,13 @@
 package eu.europeana.metis.sandbox.batch.dto;
 
 import eu.europeana.indexing.tiers.model.TierResults;
-import eu.europeana.metis.sandbox.batch.entity.ExecutionRun;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecord;
+import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordContent;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordError;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordIdentifier;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordTierContext;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordWarning;
+import eu.europeana.metis.sandbox.batch.entity.ExecutionRun;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -40,6 +41,7 @@ public final class ExecutionRecordConverter {
         .recordId(executionRecord.getIdentifier().getRecordId())
         .executionId(executionRecord.getExecutionRun().getExecutionId())
         .executionName(executionRecord.getExecutionRun().getExecutionName())
+        .executionRecordContentId(executionRecord.getExecutionRecordContent().getId())
         .recordData(executionRecord.getRecordData())
         .exceptionWarnings(exceptionInfoDTOs));
   }
@@ -49,9 +51,11 @@ public final class ExecutionRecordConverter {
    *
    * @param executionRecordDTO The SuccessExecutionRecordDTO object containing execution record data to be converted.
    * @param executionRun the execution run for which the record is created.
+   * @param executionRecordContent the new or reused XML for this record
    * @return The converted ExecutionRecord object.
    */
-  public static ExecutionRecord convertToExecutionRecord(SuccessExecutionRecordDTO executionRecordDTO, ExecutionRun executionRun) {
+  public static ExecutionRecord convertToExecutionRecord(SuccessExecutionRecordDTO executionRecordDTO,
+      ExecutionRun executionRun, ExecutionRecordContent executionRecordContent) {
     final ExecutionRecord executionRecord = new ExecutionRecord();
     executionRecord.setExecutionRun(executionRun);
 
@@ -61,7 +65,7 @@ public final class ExecutionRecordConverter {
     executionRecordIdentifier.setRecordId(executionRecordDTO.getRecordId());
     executionRecord.setIdentifier(executionRecordIdentifier);
 
-    executionRecord.setRecordData(executionRecordDTO.getRecordData());
+    executionRecord.setExecutionRecordContent(executionRecordContent);
 
     List<ExecutionRecordWarning> executionRecordWarnings = new ArrayList<>();
     for (ExceptionInfoDTO exceptionInfoDTO : executionRecordDTO.getExceptionWarnings()) {

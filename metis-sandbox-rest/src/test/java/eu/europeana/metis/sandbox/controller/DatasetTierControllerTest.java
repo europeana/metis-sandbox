@@ -20,6 +20,7 @@ import eu.europeana.indexing.tiers.view.RecordTierCalculationView;
 import eu.europeana.indexing.utils.LicenseType;
 import eu.europeana.metis.sandbox.common.batch.FullBatchJobType;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecord;
+import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordContent;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordIdentifier;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordTierContext;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRun;
@@ -166,7 +167,7 @@ class DatasetTierControllerTest {
     executionRecordIdentifier.setRecordId(RECORD_ID);
     executionRecord.setIdentifier(executionRecordIdentifier);
 
-    executionRecord.setRecordData(returnString);
+    executionRecord.setExecutionRecordContent(new ExecutionRecordContent(executionRun.getDatasetId(), returnString));
     // This mock is used when converting to externalRecordId for HARVEST_FILE/OAI/TRANSFORM_EXTERNAL
     when(executionRecordRepository.findByExecutionRun_DatasetIdAndIdentifier_RecordIdAndExecutionRun_ExecutionName(
         DATASET_ID, RECORD_ID, FullBatchJobType.VALIDATE_INTERNAL.name()))

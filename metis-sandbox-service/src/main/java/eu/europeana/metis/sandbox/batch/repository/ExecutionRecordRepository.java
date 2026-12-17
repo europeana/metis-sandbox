@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 import org.hibernate.jpa.HibernateHints;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
@@ -43,6 +44,7 @@ public interface ExecutionRecordRepository extends JpaRepository<ExecutionRecord
       ) sub ON r.id = sub.id
       ORDER BY r.id
       """)
+  @EntityGraph(attributePaths = "executionRecordContent", type = EntityGraph.EntityGraphType.LOAD)
   Page<ExecutionRecord> findCanonicalRecords(
       @Param("datasetId") String datasetId,
       @Param("executionId") String executionId,
@@ -151,6 +153,7 @@ public interface ExecutionRecordRepository extends JpaRepository<ExecutionRecord
    * @param executionName The name of the executionRun.
    * @return The matching ExecutionRecord or null if no match is found.
    */
+  @EntityGraph(attributePaths = "executionRecordContent", type = EntityGraph.EntityGraphType.LOAD)
   ExecutionRecord findByExecutionRun_DatasetIdAndIdentifier_RecordIdAndExecutionRun_ExecutionName(String datasetId,
       String recordId,
       String executionName);
@@ -167,6 +170,7 @@ public interface ExecutionRecordRepository extends JpaRepository<ExecutionRecord
    * @param executionNames a list of executionRun names to filter the records.
    * @return the first matching {@code ExecutionRecord} or {@code null} if no match is found.
    */
+  @EntityGraph(attributePaths = "executionRecordContent", type = EntityGraph.EntityGraphType.LOAD)
   ExecutionRecord findFirstByExecutionRun_DatasetIdAndIdentifier_RecordIdAndExecutionRun_ExecutionNameIn(
       String datasetId, String recordId, List<String> executionNames);
 

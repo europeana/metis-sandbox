@@ -42,6 +42,16 @@ public enum FullBatchJobType {
   }
 
   /**
+   * @return whether this job reuses the source record's persisted XML
+   */
+  public boolean reusesRecordContent() {
+    return switch (this) {
+      case DATASET_ADMINISTRATION, VALIDATE_EXTERNAL, VALIDATE_INTERNAL, DEBIAS -> true;
+      case HARVEST_OAI, HARVEST_FILE, TRANSFORM_EXTERNAL, TRANSFORM_INTERNAL, NORMALIZE, ENRICH, MEDIA, INDEX_PREVIEW -> false;
+    };
+  }
+
+  /**
    * Validates and returns the corresponding FullBatchJobType based on the given prefix and suffix.
    *
    * @param prefix The name of the BatchJobType to validate and match.
