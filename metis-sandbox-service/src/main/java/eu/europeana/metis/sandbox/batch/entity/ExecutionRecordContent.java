@@ -31,6 +31,12 @@ public class ExecutionRecordContent {
   @Column(nullable = false, columnDefinition = "TEXT")
   private String recordData;
 
+  /**
+   * Constructor.
+   *
+   * @param datasetId the identifier of the dataset that owns the record
+   * @param recordData the XML content of this record version
+   */
   public ExecutionRecordContent(String datasetId, String recordData) {
     this.datasetId = datasetId;
     this.recordData = recordData;

@@ -12,13 +12,14 @@ import org.springframework.stereotype.Service;
 public class DatasetAdministrationService {
 
   /**
+   * Generates the europeana ids for the record.
+   *
    * @param recordData the external EDM record
    * @param datasetId the dataset identifier
    * @return the source ProvidedCHO identifier and the Europeana identifier
    * @throws EuropeanaIdException if the identifiers cannot be generated
    */
   public EuropeanaGeneratedIdsMap generateRecordIdentifiers(String recordData, String datasetId) throws EuropeanaIdException {
-    // EuropeanaIdCreator is not thread-safe.
     return new EuropeanaIdCreator().constructEuropeanaId(recordData, datasetId);
   }
 }
