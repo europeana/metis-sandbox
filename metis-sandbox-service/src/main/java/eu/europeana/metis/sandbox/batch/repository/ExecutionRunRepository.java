@@ -2,6 +2,9 @@ package eu.europeana.metis.sandbox.batch.repository;
 
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRun;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -43,5 +46,7 @@ public interface ExecutionRunRepository extends JpaRepository<ExecutionRun, Long
    *
    * @param datasetId the dataset whose runs should be removed
    */
-  void removeByDatasetId(String datasetId);
+  @Modifying
+  @Query("DELETE FROM ExecutionRun run WHERE run.datasetId = :datasetId")
+  void removeByDatasetId(@Param("datasetId") String datasetId);
 }

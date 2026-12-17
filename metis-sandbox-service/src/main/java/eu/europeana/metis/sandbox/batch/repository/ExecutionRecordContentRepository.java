@@ -14,11 +14,11 @@ import org.springframework.stereotype.Repository;
 public interface ExecutionRecordContentRepository extends JpaRepository<ExecutionRecordContent, Long> {
 
   /**
-   * Deletes the dataset's XML after flushing pending deletions of the execution records that reference it.
+   * Deletes the dataset's XML after the referencing execution records have been removed.
    *
    * @param datasetId the dataset whose content should be removed
    */
-  @Modifying(flushAutomatically = true)
+  @Modifying
   @Query("DELETE FROM ExecutionRecordContent content WHERE content.datasetId = :datasetId")
   void removeByDatasetId(@Param("datasetId") String datasetId);
 }

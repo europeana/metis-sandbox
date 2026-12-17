@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.hibernate.jpa.HibernateHints;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
@@ -83,7 +84,14 @@ public interface ExecutionRecordWarningRepository extends JpaRepository<Executio
    *
    * @param datasetId The ID of the dataset.
    */
-  void removeByExecutionRecord_ExecutionRun_DatasetId(String datasetId);
+  @Modifying
+  @Query("""
+      DELETE FROM ExecutionRecordWarning warning
+      WHERE warning.executionRecord IN (
+          SELECT r FROM ExecutionRecord r WHERE r.executionRun.datasetId = :datasetId
+      )
+      """)
+  void removeByDatasetId(@Param("datasetId") String datasetId);
 
   /**
    * Projection interface for exposing specific fields related to execution record warnings.

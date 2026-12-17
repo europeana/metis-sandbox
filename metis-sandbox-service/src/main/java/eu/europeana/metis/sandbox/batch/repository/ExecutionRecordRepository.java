@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
@@ -219,7 +220,12 @@ public interface ExecutionRecordRepository extends JpaRepository<ExecutionRecord
    *
    * @param datasetId The ID of the dataset for which records will be deleted.
    */
-  void removeByExecutionRun_DatasetId(String datasetId);
+  @Modifying
+  @Query("""
+      DELETE FROM ExecutionRecord r
+      WHERE r.executionRun IN (SELECT run FROM ExecutionRun run WHERE run.datasetId = :datasetId)
+      """)
+  void removeByDatasetId(@Param("datasetId") String datasetId);
 
   /**
    * Projection interface representing dataset statistics.

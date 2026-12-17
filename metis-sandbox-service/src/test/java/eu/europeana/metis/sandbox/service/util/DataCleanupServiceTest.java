@@ -3,10 +3,19 @@ package eu.europeana.metis.sandbox.service.util;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordContentRepository;
+import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordErrorRepository;
+import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordExternalIdentifierRepository;
+import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordRepository;
+import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordTierContextRepository;
+import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordWarningRepository;
+import eu.europeana.metis.sandbox.batch.repository.ExecutionRunRepository;
 import eu.europeana.metis.sandbox.common.exception.ServiceException;
 import eu.europeana.metis.sandbox.service.dataset.DatasetDataCleaner;
 import eu.europeana.metis.sandbox.service.dataset.DatasetReportService;
@@ -17,6 +26,7 @@ import eu.europeana.metis.sandbox.service.record.ExecutionRecordCleaner;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -50,6 +60,35 @@ class DataCleanupServiceTest {
 
   @InjectMocks
   private DataCleanupService dataCleanupService;
+
+  @Test
+  void removesExecutionRunsAfterDependentRecords() {
+    String datasetId = "datasetId";
+    ExecutionRecordRepository executionRecordRepository = mock(ExecutionRecordRepository.class);
+    ExecutionRecordErrorRepository executionRecordErrorRepository = mock(ExecutionRecordErrorRepository.class);
+    ExecutionRecordExternalIdentifierRepository executionRecordExternalIdentifierRepository =
+        mock(ExecutionRecordExternalIdentifierRepository.class);
+    ExecutionRecordTierContextRepository executionRecordTierContextRepository = mock(ExecutionRecordTierContextRepository.class);
+    ExecutionRunRepository executionRunRepository = mock(ExecutionRunRepository.class);
+    ExecutionRecordContentRepository executionRecordContentRepository = mock(ExecutionRecordContentRepository.class);
+    ExecutionRecordWarningRepository executionRecordWarningRepository = mock(ExecutionRecordWarningRepository.class);
+    ExecutionRecordCleaner recordCleaner = new ExecutionRecordCleaner(executionRecordContentRepository,
+        executionRecordRepository, executionRecordWarningRepository, executionRecordErrorRepository,
+        executionRecordExternalIdentifierRepository, executionRecordTierContextRepository, executionRunRepository);
+
+    recordCleaner.remove(datasetId);
+
+    InOrder deletionOrder = inOrder(executionRecordWarningRepository, executionRecordRepository,
+        executionRecordContentRepository, executionRecordErrorRepository,
+        executionRecordExternalIdentifierRepository, executionRecordTierContextRepository, executionRunRepository);
+    deletionOrder.verify(executionRecordWarningRepository).removeByDatasetId(datasetId);
+    deletionOrder.verify(executionRecordRepository).removeByDatasetId(datasetId);
+    deletionOrder.verify(executionRecordContentRepository).removeByDatasetId(datasetId);
+    deletionOrder.verify(executionRecordErrorRepository).removeByDatasetId(datasetId);
+    deletionOrder.verify(executionRecordExternalIdentifierRepository).removeByDatasetId(datasetId);
+    deletionOrder.verify(executionRecordTierContextRepository).removeByDatasetId(datasetId);
+    deletionOrder.verify(executionRunRepository).removeByDatasetId(datasetId);
+  }
 
   @Test
   void remove_expectSuccess() {
