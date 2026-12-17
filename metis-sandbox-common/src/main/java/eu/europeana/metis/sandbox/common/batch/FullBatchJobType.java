@@ -15,6 +15,7 @@ public enum FullBatchJobType {
   HARVEST_OAI(BatchJobType.HARVEST_OAI, BatchJobGroup.HARVEST),
   HARVEST_FILE(BatchJobType.HARVEST_FILE, BatchJobGroup.HARVEST),
   TRANSFORM_EXTERNAL(BatchJobType.TRANSFORM, TransformationBatchJobSubType.EXTERNAL, BatchJobGroup.CURATE),
+  DATASET_ADMINISTRATION(BatchJobType.DATASET_ADMINISTRATION, BatchJobGroup.CURATE),
   VALIDATE_EXTERNAL(BatchJobType.VALIDATE, ValidationBatchJobSubType.EXTERNAL, BatchJobGroup.CURATE),
   TRANSFORM_INTERNAL(BatchJobType.TRANSFORM, TransformationBatchJobSubType.INTERNAL, BatchJobGroup.CURATE),
   VALIDATE_INTERNAL(BatchJobType.VALIDATE, ValidationBatchJobSubType.INTERNAL, BatchJobGroup.CURATE),

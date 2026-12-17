@@ -28,4 +28,6 @@ public interface ExecutionRunRepository extends JpaRepository<ExecutionRun, Long
    * @return the {@link ExecutionRun} entity matching the specified execution ID, or null if no matching entity is found
    */
   ExecutionRun findByExecutionId(String executionId);
+
+  boolean existsByDatasetIdAndExecutionName(String datasetId, String executionName);
 }
