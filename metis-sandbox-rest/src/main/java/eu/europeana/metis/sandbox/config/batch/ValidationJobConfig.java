@@ -51,7 +51,7 @@ public class ValidationJobConfig {
         .build();
   }
 
-  @Bean("validationStep")
+  @Bean(STEP_NAME)
   Step validationStep(JobRepository jobRepository,
       @Qualifier("transactionManager") PlatformTransactionManager transactionManager,
       @Qualifier("validationRepositoryItemReader") RepositoryItemReader<ExecutionRecord> validationRepositoryItemReader,

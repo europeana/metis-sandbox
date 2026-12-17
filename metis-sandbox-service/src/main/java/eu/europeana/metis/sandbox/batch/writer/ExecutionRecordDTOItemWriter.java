@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
-import org.springframework.batch.core.annotation.BeforeStep;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.infrastructure.item.Chunk;
 import org.springframework.batch.infrastructure.item.ItemWriter;
@@ -78,8 +77,7 @@ public class ExecutionRecordDTOItemWriter implements ItemWriter<AbstractExecutio
     this.executionRecordTierContextRepository = executionRecordTierContextRepository;
   }
 
-  @BeforeStep
-  public void beforeStepInitializeExecutionRun() {
+  void beforeStepInitializeExecutionRun() {
     this.executionRun = executionRunRepository.getByDatasetIdAndExecutionIdAndExecutionName(
         datasetId, targetExecutionId,
         FullBatchJobType.validateAndGetFullBatchJobType(jobName, batchJobSubTypeString).name());
