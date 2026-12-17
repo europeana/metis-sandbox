@@ -53,3 +53,5 @@ mvnw
 **/tomcat/
 **/out/
 
+# Sonar analysis files
+.sonar/
