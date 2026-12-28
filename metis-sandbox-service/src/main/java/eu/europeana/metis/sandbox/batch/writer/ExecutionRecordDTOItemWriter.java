@@ -6,9 +6,11 @@ import eu.europeana.metis.sandbox.batch.dto.AbstractExecutionRecordDTO;
 import eu.europeana.metis.sandbox.batch.dto.FailExecutionRecordDTO;
 import eu.europeana.metis.sandbox.batch.dto.SuccessExecutionRecordDTO;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecord;
+import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordContent;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordError;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordTierContext;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRun;
+import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordContentRepository;
 import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordErrorRepository;
 import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordRepository;
 import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordTierContextRepository;
@@ -42,6 +44,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ExecutionRecordDTOItemWriter implements ItemWriter<AbstractExecutionRecordDTO> {
 
+  private final ExecutionRecordContentRepository executionRecordContentRepository;
   private final ExecutionRunRepository executionRunRepository;
   private final ExecutionRecordRepository executionRecordRepository;
   private final ExecutionRecordErrorRepository executionRecordErrorRepository;
@@ -61,6 +64,7 @@ public class ExecutionRecordDTOItemWriter implements ItemWriter<AbstractExecutio
   /**
    * Constructor.
    *
+   * @param executionRecordContentRepository repository for record XML
    * @param executionRunRepository the repository used to store execution runs
    * @param executionRecordRepository The repository for managing ExecutionRecord entities.
    * @param executionRecordErrorRepository The repository for managing ExecutionRecordException entities.
@@ -68,9 +72,11 @@ public class ExecutionRecordDTOItemWriter implements ItemWriter<AbstractExecutio
    */
   @Autowired
   public ExecutionRecordDTOItemWriter(ExecutionRunRepository executionRunRepository,
+      ExecutionRecordContentRepository executionRecordContentRepository,
       ExecutionRecordRepository executionRecordRepository,
       ExecutionRecordErrorRepository executionRecordErrorRepository,
       ExecutionRecordTierContextRepository executionRecordTierContextRepository) {
+    this.executionRecordContentRepository = executionRecordContentRepository;
     this.executionRunRepository = executionRunRepository;
     this.executionRecordRepository = executionRecordRepository;
     this.executionRecordErrorRepository = executionRecordErrorRepository;
@@ -101,7 +107,12 @@ public class ExecutionRecordDTOItemWriter implements ItemWriter<AbstractExecutio
     for (AbstractExecutionRecordDTO abstractExecutionRecordDTO : chunk) {
       switch (abstractExecutionRecordDTO) {
         case SuccessExecutionRecordDTO successExecutionRecordDTO -> {
-          executionRecords.add(ExecutionRecordConverter.convertToExecutionRecord(successExecutionRecordDTO, executionRun));
+          Long executionRecordContentId = successExecutionRecordDTO.getExecutionRecordContentId();
+          ExecutionRecordContent executionRecordContent = executionRecordContentId == null
+              ? executionRecordContentRepository.save(new ExecutionRecordContent(datasetId, successExecutionRecordDTO.getRecordData()))
+              : executionRecordContentRepository.getReferenceById(executionRecordContentId);
+          executionRecords.add(ExecutionRecordConverter.convertToExecutionRecord(successExecutionRecordDTO, executionRun,
+              executionRecordContent));
           Optional<ExecutionRecordTierContext> executionRecordTierContext =
               ExecutionRecordConverter.convertToExecutionRecordTierContext(successExecutionRecordDTO, executionRun);
           executionRecordTierContext.ifPresent(executionRecordTierContexts::add);

@@ -1,5 +1,6 @@
 package eu.europeana.metis.sandbox.service.engine;
 
+import static eu.europeana.metis.sandbox.common.batch.FullBatchJobType.DATASET_ADMINISTRATION;
 import static eu.europeana.metis.sandbox.common.batch.FullBatchJobType.ENRICH;
 import static eu.europeana.metis.sandbox.common.batch.FullBatchJobType.HARVEST_FILE;
 import static eu.europeana.metis.sandbox.common.batch.FullBatchJobType.HARVEST_OAI;
@@ -35,10 +36,11 @@ import lombok.experimental.UtilityClass;
 public final class WorkflowHelper {
 
   private static final List<FullBatchJobType> COMMON_POST_HARVEST =
-      List.of(VALIDATE_EXTERNAL, TRANSFORM_INTERNAL, VALIDATE_INTERNAL, NORMALIZE, ENRICH, MEDIA, INDEX_PREVIEW);
+      List.of(DATASET_ADMINISTRATION, VALIDATE_EXTERNAL, TRANSFORM_INTERNAL, VALIDATE_INTERNAL, NORMALIZE, ENRICH, MEDIA,
+          INDEX_PREVIEW);
 
   private static final List<FullBatchJobType> ONLY_VALIDATION =
-      List.of(VALIDATE_EXTERNAL, TRANSFORM_INTERNAL, VALIDATE_INTERNAL);
+      List.of(DATASET_ADMINISTRATION, VALIDATE_EXTERNAL, TRANSFORM_INTERNAL, VALIDATE_INTERNAL);
 
   private static final List<FullBatchJobType> ONLY_DEBIAS = List.of(FullBatchJobType.DEBIAS);
 
@@ -113,7 +115,7 @@ public final class WorkflowHelper {
    *
    * <p>The method checks whether the `shouldInsertTransformExternal` flag is true.
    * <p>If true, it adds a {@link FullBatchJobType#TRANSFORM_EXTERNAL} step directly before a
-   * {@link FullBatchJobType#VALIDATE_EXTERNAL} step in the input list.
+   * {@link FullBatchJobType#DATASET_ADMINISTRATION} step in the input list.
    * <p>If the flag is false, the input list remains unchanged.
    *
    * @param baseSteps the original list of full batch job steps
@@ -127,7 +129,7 @@ public final class WorkflowHelper {
     if (insertTransformExternal) {
       finalSteps = new ArrayList<>();
       for (FullBatchJobType step : baseSteps) {
-        if (step == VALIDATE_EXTERNAL) {
+        if (step == DATASET_ADMINISTRATION) {
           finalSteps.add(TRANSFORM_EXTERNAL);
         }
         finalSteps.add(step);

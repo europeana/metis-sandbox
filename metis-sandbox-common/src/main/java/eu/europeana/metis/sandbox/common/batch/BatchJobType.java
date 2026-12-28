@@ -6,6 +6,7 @@ package eu.europeana.metis.sandbox.common.batch;
 public enum BatchJobType {
   HARVEST_OAI,
   HARVEST_FILE,
+  DATASET_ADMINISTRATION,
   VALIDATE,
   TRANSFORM,
   NORMALIZE,

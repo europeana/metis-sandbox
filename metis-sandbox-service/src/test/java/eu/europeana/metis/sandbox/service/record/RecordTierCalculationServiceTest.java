@@ -6,9 +6,10 @@ import static org.mockito.Mockito.when;
 
 import eu.europeana.indexing.tiers.view.RecordTierCalculationView;
 import eu.europeana.metis.sandbox.common.batch.FullBatchJobType;
-import eu.europeana.metis.sandbox.batch.entity.ExecutionRun;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecord;
+import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordContent;
 import eu.europeana.metis.sandbox.batch.entity.ExecutionRecordIdentifier;
+import eu.europeana.metis.sandbox.batch.entity.ExecutionRun;
 import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordErrorRepository;
 import eu.europeana.metis.sandbox.batch.repository.ExecutionRecordRepository;
 import eu.europeana.metis.sandbox.common.TestUtils;
@@ -63,7 +64,7 @@ class RecordTierCalculationServiceTest {
     executionRecordIdentifier.setRecordId(recordId);
     executionRecord.setIdentifier(executionRecordIdentifier);
 
-    executionRecord.setRecordData(europeanaRecordString);
+    executionRecord.setExecutionRecordContent(new ExecutionRecordContent(executionRun.getDatasetId(), europeanaRecordString));
     when(executionRecordRepository.findByExecutionRun_DatasetIdAndIdentifier_RecordIdAndExecutionRun_ExecutionName(
         datasetId, recordId, FullBatchJobType.MEDIA.name())).thenReturn(executionRecord);
 

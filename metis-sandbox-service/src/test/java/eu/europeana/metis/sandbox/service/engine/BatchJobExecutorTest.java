@@ -286,6 +286,8 @@ class BatchJobExecutorTest {
   @Test
   void uiManagedHarvestWorkflowStillPassesEachStepsOutputToTheNext() throws Exception {
     Job harvestJob = mock(Job.class);
+    Job datasetAdministrationJob = mock(Job.class);
+    when(datasetAdministrationJob.getName()).thenReturn("DATASET_ADMINISTRATION");
     Job validationJob = mock(Job.class);
     Job transformationJob = mock(Job.class);
     when(harvestJob.getName()).thenReturn("HARVEST_FILE");
@@ -296,7 +298,7 @@ class BatchJobExecutorTest {
     when(mediaJob.getName()).thenReturn("MEDIA");
     when(indexJob.getName()).thenReturn("INDEX");
     BatchJobExecutor workflowExecutor = new BatchJobExecutor(
-        List.of(harvestJob, validationJob, transformationJob, normalizeJob, enrichJob, mediaJob, indexJob),
+        List.of(harvestJob, datasetAdministrationJob, validationJob, transformationJob, normalizeJob, enrichJob, mediaJob, indexJob),
         jobOperator, jobRepository, taskExecutor, transformXsltRepository, executionRunRepository, engineJobOperator, lockRegistry);
     HarvestParametersEntity harvestParameters = new HarvestParametersEntity();
     harvestParameters.setId(UUID.randomUUID());
@@ -320,6 +322,7 @@ class BatchJobExecutorTest {
     ArgumentCaptor<JobParameters> parametersCaptor = ArgumentCaptor.forClass(JobParameters.class);
     InOrder workflowOrder = inOrder(jobOperator);
     workflowOrder.verify(jobOperator).start(eq(harvestJob), parametersCaptor.capture());
+    workflowOrder.verify(jobOperator).start(eq(datasetAdministrationJob), parametersCaptor.capture());
     workflowOrder.verify(jobOperator).start(eq(validationJob), parametersCaptor.capture());
     workflowOrder.verify(jobOperator).start(eq(transformationJob), parametersCaptor.capture());
     workflowOrder.verify(jobOperator).start(eq(validationJob), parametersCaptor.capture());
@@ -333,7 +336,7 @@ class BatchJobExecutorTest {
       assertEquals(stepParameters.get(step - 1).getString(ARGUMENT_TARGET_EXECUTION_ID),
           stepParameters.get(step).getString(ARGUMENT_SOURCE_EXECUTION_ID));
     }
-    verify(executionRunRepository, times(8)).save(any(ExecutionRun.class));
+    verify(executionRunRepository, times(9)).save(any(ExecutionRun.class));
     verifyNoInteractions(engineJobOperator, lockRegistry);
   }
 

@@ -5,6 +5,9 @@ import eu.europeana.metis.sandbox.batch.reader.ExternalIdentifiersRepositoryItem
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -38,6 +41,11 @@ public interface ExecutionRecordExternalIdentifierRepository extends
    *
    * @param datasetId The ID of the dataset whose associated records should be removed.
    */
-  void removeByExecutionRun_DatasetId(String datasetId);
+  @Modifying
+  @Query("""
+      DELETE FROM ExecutionRecordExternalIdentifier identifier
+      WHERE identifier.executionRun IN (SELECT run FROM ExecutionRun run WHERE run.datasetId = :datasetId)
+      """)
+  void removeByDatasetId(@Param("datasetId") String datasetId);
 
 }

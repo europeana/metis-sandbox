@@ -1,7 +1,6 @@
 package eu.europeana.metis.sandbox.batch.entity;
 
 import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -24,6 +23,7 @@ import lombok.Setter;
 @Entity
 @Table(schema = "engine_record",
     indexes = {
+        @Index(name = "idx_execrecord_content", columnList = "execution_record_content_id"),
         @Index(name = "idx_execrecord_recordid", columnList = "recordId"),
         @Index(name = "idx_execrecord_executionrun_recordid", columnList = "execution_run_id, recordId")
     }
@@ -41,10 +41,14 @@ public class ExecutionRecord {
   @Embedded
   private ExecutionRecordIdentifier identifier;
 
-  @Column(columnDefinition = "TEXT")
-  private String recordData;
+  @ManyToOne(optional = false, fetch = FetchType.LAZY)
+  private ExecutionRecordContent executionRecordContent;
 
   @OneToMany(mappedBy = "executionRecord", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
   private List<ExecutionRecordWarning> executionRecordWarning = new ArrayList<>();
+
+  public String getRecordData() {
+    return executionRecordContent.getRecordData();
+  }
 }
 

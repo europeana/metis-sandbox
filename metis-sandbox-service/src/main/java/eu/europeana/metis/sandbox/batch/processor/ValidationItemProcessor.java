@@ -8,8 +8,6 @@ import eu.europeana.metis.sandbox.batch.dto.JobMetadataDTO;
 import eu.europeana.metis.sandbox.batch.dto.SuccessExecutionRecordDTO;
 import eu.europeana.metis.sandbox.common.batch.ValidationBatchJobSubType;
 import eu.europeana.metis.sandbox.service.workflow.ValidationService;
-import eu.europeana.metis.sandbox.service.workflow.ValidationService.ValidationResultWithIdentifiers;
-import eu.europeana.metis.transformation.service.EuropeanaGeneratedIdsMap;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -39,7 +37,7 @@ public class ValidationItemProcessor extends AbstractExecutionRecordMetisItemPro
   public ThrowingFunction<JobMetadataDTO, AbstractExecutionRecordDTO> getProcessRecordFunction() {
     return jobMetadataDTO -> {
       SuccessExecutionRecordDTO originSuccessExecutionRecordDTO = jobMetadataDTO.getSuccessExecutionRecordDTO();
-      ValidationResultWithIdentifiers validationResultWithIdentifiers = validationService.validateRecord(
+      validationService.validateRecord(
           originSuccessExecutionRecordDTO.getRecordData(),
           originSuccessExecutionRecordDTO.getRecordId(),
           originSuccessExecutionRecordDTO.getDatasetId(),
@@ -47,21 +45,11 @@ public class ValidationItemProcessor extends AbstractExecutionRecordMetisItemPro
           getFullBatchJobType().requireBatchJobSubType(ValidationBatchJobSubType.class)
       );
 
-      String sourceProvidedChoAbout =
-          validationResultWithIdentifiers.europeanaGeneratedIdsMap().map(EuropeanaGeneratedIdsMap::getSourceProvidedChoAbout)
-                                         .orElse(originSuccessExecutionRecordDTO.getSourceRecordId());
-      String europeanaId = validationResultWithIdentifiers.europeanaGeneratedIdsMap()
-                                                          .map(EuropeanaGeneratedIdsMap::getEuropeanaGeneratedId)
-                                                          .orElse(originSuccessExecutionRecordDTO.getRecordId());
-
       return createCopyIdentifiersValidated(
           originSuccessExecutionRecordDTO,
           jobMetadataDTO.getTargetExecutionId(),
           jobMetadataDTO.getTargetExecutionName(),
-          builder ->
-              builder.recordData(originSuccessExecutionRecordDTO.getRecordData())
-                     .sourceRecordId(sourceProvidedChoAbout)
-                     .recordId(europeanaId));
+          builder -> builder.recordData(originSuccessExecutionRecordDTO.getRecordData()));
     };
   }
 }

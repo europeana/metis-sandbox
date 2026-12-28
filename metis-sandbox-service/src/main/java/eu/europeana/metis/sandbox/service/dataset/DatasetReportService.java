@@ -210,6 +210,10 @@ public class DatasetReportService {
     Long previousTotalRecords = null;
     boolean previousCompleted = true;
     for (FullBatchJobType step : workflowSteps) {
+      if (step == FullBatchJobType.DATASET_ADMINISTRATION
+          && !executionRunRepository.existsByDatasetIdAndExecutionName(datasetId, step.name())) {
+        continue;
+      }
       StepStatistics stepStatistics = getStepStatistics(datasetId, step);
       List<ErrorInfoDTO> errorInfoDTOList = getErrorInfo(datasetId, step);
 
